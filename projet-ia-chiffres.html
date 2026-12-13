@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script>
     (function() {
       const saved = localStorage.getItem('theme');
@@ -96,26 +96,22 @@
           </div>
 
           <div class="feedback-zone">
-            <div class="feedback-label">Validation</div>
-            <div class="btn-group">
-              <button id="btn-yes" class="btn btn-mint" style="flex: 1;" type="button">Correct</button>
-              <button id="btn-no" class="btn btn-peach" style="flex: 1;" type="button">Faux</button>
+            <div class="feedback-top-row">
+              <span class="feedback-label">Quel était le chiffre ? (1 clic)</span>
+              <button id="btn-yes" class="btn btn-mint" style="padding: 0.42rem 0.95rem; font-size: 0.85rem;" type="button" disabled>Valider</button>
             </div>
 
-            <div id="correction-box" style="display: none; margin-top: 0.9rem;">
-              <div style="font-size: 0.82rem; color: var(--text-secondary);">Chiffre attendu :</div>
-              <div class="digit-picker" id="digit-picker">
-                <button class="digit-btn" data-d="0" type="button">0</button>
-                <button class="digit-btn" data-d="1" type="button">1</button>
-                <button class="digit-btn" data-d="2" type="button">2</button>
-                <button class="digit-btn" data-d="3" type="button">3</button>
-                <button class="digit-btn" data-d="4" type="button">4</button>
-                <button class="digit-btn" data-d="5" type="button">5</button>
-                <button class="digit-btn" data-d="6" type="button">6</button>
-                <button class="digit-btn" data-d="7" type="button">7</button>
-                <button class="digit-btn" data-d="8" type="button">8</button>
-                <button class="digit-btn" data-d="9" type="button">9</button>
-              </div>
+            <div class="digit-picker" id="digit-picker">
+              <button class="digit-btn" data-d="0" type="button">0</button>
+              <button class="digit-btn" data-d="1" type="button">1</button>
+              <button class="digit-btn" data-d="2" type="button">2</button>
+              <button class="digit-btn" data-d="3" type="button">3</button>
+              <button class="digit-btn" data-d="4" type="button">4</button>
+              <button class="digit-btn" data-d="5" type="button">5</button>
+              <button class="digit-btn" data-d="6" type="button">6</button>
+              <button class="digit-btn" data-d="7" type="button">7</button>
+              <button class="digit-btn" data-d="8" type="button">8</button>
+              <button class="digit-btn" data-d="9" type="button">9</button>
             </div>
 
             <div id="status-line" class="status-line"></div>
@@ -170,7 +166,7 @@
     (function() {
       const GRID = 16;
       const INPUT_SIZE = GRID * GRID;
-      const STORAGE_KEY = 'alphonse_digit_nn_v2';
+      const STORAGE_KEY = 'alphonse_digit_nn_v3';
 
       const canvas = document.getElementById('draw-canvas');
       const ctx = canvas.getContext('2d');
@@ -181,18 +177,16 @@
       const predDigitEl = document.getElementById('pred-digit');
       const predConfEl = document.getElementById('pred-conf');
       const statusEl = document.getElementById('status-line');
-      const correctionBox = document.getElementById('correction-box');
       const probListEl = document.getElementById('prob-list');
       const statSamplesEl = document.getElementById('stat-samples');
       const statAccEl = document.getElementById('stat-acc');
+      const btnYes = document.getElementById('btn-yes');
+      const digitBtns = document.querySelectorAll('.digit-btn');
 
-      // 16x16 logical pixel grid buffer (0..1)
       let gridBuffer = new Float32Array(INPUT_SIZE);
       let drawing = false;
       let lastCenteredVec = null;
       let lastPred = null;
-      let samplesCount = 0;
-      let correctCount = 0;
 
       // Build 10 probability rows
       const probRows = [];
@@ -315,7 +309,6 @@
 
       toggleGrid.addEventListener('change', renderCanvas);
 
-      // Center bounding box inside 16x16 grid
       function getCenteredVector() {
         let minX = GRID, minY = GRID, maxX = -1, maxY = -1;
         for (let y = 0; y < GRID; y++) {
@@ -330,8 +323,6 @@
         }
         if (maxX === -1) return null;
 
-        const bw = maxX - minX + 1;
-        const bh = maxY - minY + 1;
         const cx = (minX + maxX) / 2;
         const cy = (minY + maxY) / 2;
         const shiftX = Math.round((GRID - 1) / 2 - cx);
@@ -353,8 +344,7 @@
         return out;
       }
 
-      // Initialize weights with clean geometric prototypes
-      function createInitialModel() {
+      function createInitialState() {
         const weights = Array.from({ length: 10 }, () => new Float32Array(INPUT_SIZE));
         const biases = new Float32Array(10);
         const tmp = document.createElement('canvas');
@@ -377,33 +367,45 @@
             weights[d][i] = (v - 0.25) * 0.35;
           }
         }
-        return { weights: weights, biases: biases };
+        return {
+          weights: weights,
+          biases: biases,
+          history: [], // recent labeled examples for replay stability
+          samplesCount: 0,
+          correctCount: 0
+        };
       }
 
-      function loadModel() {
+      function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             return {
               weights: parsed.weights.map(function(a) { return new Float32Array(a); }),
-              biases: new Float32Array(parsed.biases)
+              biases: new Float32Array(parsed.biases),
+              history: Array.isArray(parsed.history) ? parsed.history : [],
+              samplesCount: parsed.samplesCount || 0,
+              correctCount: parsed.correctCount || 0
             };
           }
         } catch (e) {}
-        return createInitialModel();
+        return createInitialState();
       }
 
-      function saveModel() {
+      function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            weights: model.weights.map(function(w) { return Array.from(w); }),
-            biases: Array.from(model.biases)
+            weights: state.weights.map(function(w) { return Array.from(w); }),
+            biases: Array.from(state.biases),
+            history: state.history.slice(-60),
+            samplesCount: state.samplesCount,
+            correctCount: state.correctCount
           }));
         } catch (e) {}
       }
 
-      let model = loadModel();
+      let state = loadState();
 
       function softmax(logits) {
         const m = Math.max.apply(null, logits);
@@ -415,8 +417,8 @@
       function forward(vec) {
         const logits = new Array(10).fill(0);
         for (let d = 0; d < 10; d++) {
-          let s = model.biases[d];
-          const w = model.weights[d];
+          let s = state.biases[d];
+          const w = state.weights[d];
           for (let i = 0; i < INPUT_SIZE; i++) {
             s += w[i] * vec[i];
           }
@@ -430,9 +432,55 @@
         return { digit: top, confidence: probs[top], probs: probs };
       }
 
-      function updateUI(res) {
+      function sgdStep(vec, targetDigit, lr) {
+        const res = forward(vec);
+        for (let d = 0; d < 10; d++) {
+          const target = d === targetDigit ? 1 : 0;
+          const err = target - res.probs[d];
+          const w = state.weights[d];
+          for (let i = 0; i < INPUT_SIZE; i++) {
+            w[i] += lr * err * vec[i];
+          }
+          state.biases[d] += lr * err;
+        }
+      }
+
+      function trainAndSave(vec, targetDigit) {
+        // Store example in replay buffer
+        state.history.push({ x: Array.from(vec), y: targetDigit });
+        if (state.history.length > 60) state.history.shift();
+
+        // Strong immediate update on the new example + light replay so past digits stick
+        for (let k = 0; k < 4; k++) {
+          sgdStep(vec, targetDigit, 0.22);
+        }
+        for (let j = 0; j < state.history.length; j++) {
+          const item = state.history[j];
+          sgdStep(item.x, item.y, 0.04);
+        }
+        saveState();
+      }
+
+      function updateStats() {
+        statSamplesEl.textContent = state.samplesCount;
+        statAccEl.textContent = state.samplesCount > 0
+          ? Math.round((state.correctCount / state.samplesCount) * 100) + '%'
+          : '—';
+      }
+
+      function highlightPredictedButton(pred) {
+        digitBtns.forEach(function(b) {
+          const d = parseInt(b.dataset.d, 10);
+          b.classList.toggle('is-predicted', pred !== null && d === pred);
+        });
+      }
+
+      function updatePredictionUI(res) {
         predDigitEl.textContent = res.digit;
         predConfEl.textContent = 'Confiance : ' + (res.confidence * 100).toFixed(1) + '%';
+        btnYes.disabled = false;
+        btnYes.textContent = 'Valider (' + res.digit + ')';
+        highlightPredictedButton(res.digit);
 
         for (let d = 0; d < 10; d++) {
           const pct = (res.probs[d] * 100).toFixed(1);
@@ -442,35 +490,17 @@
         }
       }
 
-      function train(vec, targetDigit, lr) {
-        const res = forward(vec);
-        for (let d = 0; d < 10; d++) {
-          const target = d === targetDigit ? 1 : 0;
-          const err = target - res.probs[d];
-          const w = model.weights[d];
-          for (let i = 0; i < INPUT_SIZE; i++) {
-            w[i] += lr * err * vec[i];
-          }
-          model.biases[d] += lr * err;
-        }
-        saveModel();
-      }
-
-      function updateStats() {
-        statSamplesEl.textContent = samplesCount;
-        statAccEl.textContent = samplesCount > 0
-          ? Math.round((correctCount / samplesCount) * 100) + '%'
-          : '—';
-      }
-
-      function clearAll() {
+      function clearDrawing(keepStatus) {
         gridBuffer = new Float32Array(INPUT_SIZE);
         lastCenteredVec = null;
         lastPred = null;
         predDigitEl.textContent = '—';
         predConfEl.textContent = 'Confiance : —';
-        correctionBox.style.display = 'none';
-        statusEl.textContent = '';
+        btnYes.disabled = true;
+        btnYes.textContent = 'Valider';
+        highlightPredictedButton(null);
+        if (!keepStatus) statusEl.textContent = '';
+
         for (let d = 0; d < 10; d++) {
           probRows[d].fill.style.width = '0%';
           probRows[d].pct.textContent = '0.0%';
@@ -480,66 +510,89 @@
         renderPreview(null);
       }
 
-      document.getElementById('predict-btn').addEventListener('click', function() {
+      function runPrediction() {
         const vec = getCenteredVector();
         if (!vec) {
           statusEl.textContent = 'Grille vide.';
-          return;
+          return null;
         }
         lastCenteredVec = vec;
         renderPreview(vec);
         const res = forward(vec);
         lastPred = res.digit;
-        correctionBox.style.display = 'none';
         statusEl.textContent = '';
-        updateUI(res);
-      });
+        updatePredictionUI(res);
+        return res;
+      }
 
-      document.getElementById('clear-btn').addEventListener('click', clearAll);
+      function commitLabel(truthDigit) {
+        // If user clicked a digit directly without clicking "Deviner" first, evaluate current canvas
+        let vec = lastCenteredVec;
+        let pred = lastPred;
+        if (!vec) {
+          vec = getCenteredVector();
+          if (!vec) {
+            statusEl.textContent = 'Dessinez un chiffre avant de valider.';
+            return;
+          }
+          pred = forward(vec).digit;
+        }
 
-      document.getElementById('btn-yes').addEventListener('click', function() {
-        if (!lastCenteredVec || lastPred === null) return;
-        train(lastCenteredVec, lastPred, 0.12);
-        samplesCount++;
-        correctCount++;
+        const wasCorrect = (pred === truthDigit);
+        trainAndSave(vec, truthDigit);
+        state.samplesCount++;
+        if (wasCorrect) state.correctCount++;
+        saveState();
         updateStats();
-        correctionBox.style.display = 'none';
-        updateUI(forward(lastCenteredVec));
-        statusEl.textContent = 'Poids renforcés pour ' + lastPred + '.';
+
+        statusEl.textContent = wasCorrect
+          ? 'Validé : ' + truthDigit + ' (poids renforcés).'
+          : 'Enregistré : ' + truthDigit + ' (au lieu de ' + pred + ').';
+
+        clearDrawing(true);
+      }
+
+      document.getElementById('predict-btn').addEventListener('click', runPrediction);
+
+      document.getElementById('clear-btn').addEventListener('click', function() {
+        clearDrawing(false);
       });
 
-      document.getElementById('btn-no').addEventListener('click', function() {
-        if (!lastCenteredVec) return;
-        correctionBox.style.display = 'block';
+      btnYes.addEventListener('click', function() {
+        if (lastPred !== null) {
+          commitLabel(lastPred);
+        }
       });
 
-      document.querySelectorAll('.digit-btn').forEach(function(btn) {
+      digitBtns.forEach(function(btn) {
         btn.addEventListener('click', function() {
-          if (!lastCenteredVec) return;
           const truth = parseInt(btn.dataset.d, 10);
-          train(lastCenteredVec, truth, 0.35);
-          samplesCount++;
-          if (truth === lastPred) correctCount++;
-          updateStats();
-          const updated = forward(lastCenteredVec);
-          lastPred = updated.digit;
-          updateUI(updated);
-          correctionBox.style.display = 'none';
-          statusEl.textContent = 'Poids corrigés vers ' + truth + '.';
+          commitLabel(truth);
         });
       });
 
       document.getElementById('reset-btn').addEventListener('click', function() {
         localStorage.removeItem(STORAGE_KEY);
-        model = createInitialModel();
-        samplesCount = 0;
-        correctCount = 0;
+        state = createInitialState();
         updateStats();
-        clearAll();
+        clearDrawing(true);
         statusEl.textContent = 'Poids réinitialisés.';
       });
 
-      clearAll();
+      // Keyboard shortcuts: 0-9 to label in 1 key, Enter to predict/validate, Escape to clear
+      window.addEventListener('keydown', function(e) {
+        if (e.key >= '0' && e.key <= '9') {
+          commitLabel(parseInt(e.key, 10));
+        } else if (e.key === 'Enter') {
+          if (lastPred !== null) commitLabel(lastPred);
+          else runPrediction();
+        } else if (e.key === 'Escape') {
+          clearDrawing(false);
+        }
+      });
+
+      updateStats();
+      clearDrawing(false);
     })();
   </script>
 </body>
