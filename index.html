@@ -8,19 +8,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
 </head>
 <body>
   <header>
     <div class="nav-container">
       <a href="index.html" class="logo"><span class="logo-dot"></span> Alphonse Lebeslé</a>
-      <nav>
-        <ul>
-          <li><a href="index.html" class="active">Accueil</a></li>
-          <li><a href="cv.html">Mon CV</a></li>
-          <li><a href="projets.html">Projets</a></li>
-          <li><a href="contact.html">Contact</a></li>
-        </ul>
-      </nav>
+      <div class="nav-right">
+        <nav>
+          <ul>
+            <li><a href="index.html" class="active">Accueil</a></li>
+            <li><a href="cv.html">Mon CV</a></li>
+            <li><a href="projets.html">Projets</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+        <button id="theme-toggle" class="theme-toggle" title="Changer de thème">🌙</button>
+      </div>
     </div>
   </header>
 
@@ -29,8 +41,8 @@
       <span class="badge">BTS CIEL (1re année) · Recherche de stage</span>
       <h1>Bonjour, je suis Alphonse Lebeslé</h1>
       <p>
-        Étudiant en première année de BTS CIEL, je m'intéresse à l'informatique, aux réseaux et aux systèmes électroniques. 
-        Sérieux, curieux et autonome, je recherche un stage afin de mettre en pratique mes connaissances et de découvrir un environnement professionnel.
+        Étudiant en première année de BTS CIEL, je développe des compétences en administration des réseaux, cybersécurité, systèmes embarqués et traitement du signal. 
+        Sérieux, curieux et autonome, je recherche un stage afin de mettre en pratique mes connaissances au sein d'un environnement professionnel.
       </p>
       <div class="btn-group">
         <a href="projets.html" class="btn btn-primary">Découvrir mes projets</a>
@@ -41,45 +53,51 @@
     <h2 class="section-title">Domaines de compétences</h2>
     <div class="grid-3">
       <div class="card">
-        <h3>Programmation & Web</h3>
-        <p>Bonne maîtrise de Python, développement en cours en C/C++, et bases en SQL, JavaScript et HTML/CSS.</p>
+        <h3>Réseaux & Sécurité</h3>
+        <p>Architecture TCP/IP, adressage IPv4, protocoles Ethernet, ARP et DHCP, configuration Cisco sous Packet Tracer et sensibilisation à l'ARP spoofing.</p>
+        <div class="tags">
+          <span class="tag lavender">Cisco Packet Tracer</span>
+          <span class="tag lavender">IPv4 / ARP / DHCP</span>
+          <span class="tag lavender">Sécurité réseau</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Développement & Systèmes</h3>
+        <p>Bonne maîtrise de Python, programmation en langage C/C++, environnement Linux / Bash et notions de SQL, HTML/CSS et JavaScript.</p>
         <div class="tags">
           <span class="tag mint">Python</span>
-          <span class="tag mint">C / C++</span>
-          <span class="tag mint">SQL / JS / HTML / CSS</span>
+          <span class="tag mint">Langage C / C++</span>
+          <span class="tag mint">Linux / Bash</span>
+          <span class="tag mint">SQL / Web</span>
         </div>
       </div>
       <div class="card">
-        <h3>Réseaux & Systèmes</h3>
-        <p>Mise en place et configuration de routeurs et switchs Cisco, et bases systèmes sous environnement Linux / Bash.</p>
+        <h3>Embarqué & Traitement du signal</h3>
+        <p>Développement sur microcontrôleurs Raspberry Pi Pico et Arduino, capteurs environnementaux, protocole MQTT et analyse fréquentielle.</p>
         <div class="tags">
-          <span class="tag lavender">Réseaux Cisco</span>
-          <span class="tag lavender">Linux / Bash</span>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Électronique & IoT</h3>
-        <p>Réalisation et programmation de systèmes embarqués avec capteurs sur Arduino et transmission via MQTT.</p>
-        <div class="tags">
-          <span class="tag peach">Arduino</span>
-          <span class="tag peach">Capteurs</span>
-          <span class="tag peach">MQTT</span>
+          <span class="tag peach">Raspberry Pi Pico</span>
+          <span class="tag peach">Arduino / MQTT</span>
+          <span class="tag peach">Traitement du signal</span>
         </div>
       </div>
     </div>
 
     <h2 class="section-title">Projets à la une</h2>
     <div class="grid-2">
-      <div class="card">
-        <h3>Projet 1</h3>
-        <p>Description du projet 1 à venir.</p>
+      <a href="projet-ia-chiffres.html" class="card">
+        <span class="badge" style="background-color: var(--bg-accent-mint); margin-bottom: 0.8rem;">IA & Réseau de neurones</span>
+        <h3>Reconnaissance de chiffres</h3>
+        <p>Dessinez un chiffre : le modèle prédit la valeur avec son taux de confiance et corrige ses poids en direct si besoin.</p>
         <div class="tags">
-          <span class="tag">À venir</span>
+          <span class="tag mint">Perceptron</span>
+          <span class="tag lavender">JavaScript</span>
+          <span class="tag">Apprentissage en ligne</span>
         </div>
-      </div>
+      </a>
       <div class="card">
+        <span class="badge" style="background-color: var(--bg-accent-lavender); color: var(--accent-secondary); margin-bottom: 0.8rem;">Projet</span>
         <h3>Projet 2</h3>
-        <p>Description du projet 2 à venir.</p>
+        <p>Contenu à venir.</p>
         <div class="tags">
           <span class="tag">À venir</span>
         </div>
@@ -90,5 +108,26 @@
   <footer>
     <p>© 2026 Alphonse Lebeslé — Hébergé sur GitHub Pages</p>
   </footer>
+  <script>
+    const themeBtn = document.getElementById('theme-toggle');
+    function updateThemeIcon() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      themeBtn.textContent = isDark ? '☀️' : '🌙';
+      themeBtn.setAttribute('aria-label', isDark ? 'Activer le mode clair' : 'Activer le mode sombre');
+    }
+    updateThemeIcon();
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (isDark) {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('theme', 'dark');
+      }
+      updateThemeIcon();
+    });
+  </script>
+
 </body>
 </html>
