@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
   <script>
     (function() {
       const saved = localStorage.getItem('theme');
@@ -21,7 +21,10 @@
 <body>
   <header>
     <div class="nav-container">
-      <a href="index.html" class="logo"><span class="logo-dot"></span> Alphonse Lebeslé</a>
+      <a href="index.html" class="logo">
+        <span class="logo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Alphonse Lebeslé</span>
+      </a>
       <div class="nav-right">
         <nav>
           <ul>
@@ -31,69 +34,99 @@
             <li><a href="contact.html">Contact</a></li>
           </ul>
         </nav>
-        <button id="theme-toggle" class="theme-toggle" title="Changer de thème">🌙</button>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Changer de thème"></button>
       </div>
     </div>
   </header>
 
   <main>
-    <div style="margin-bottom: 2rem;">
-      <a href="projets.html" style="font-size: 0.9rem; color: var(--accent-primary); font-weight: 600;">← Retour aux projets</a>
-      <h1 style="font-size: 2rem; letter-spacing: -0.02em; margin-top: 0.5rem;">Reconnaissance de chiffres</h1>
-      <p style="color: var(--text-secondary);">Dessinez un chiffre de 0 à 9, lancez la prédiction et corrigez l'IA si elle se trompe.</p>
+    <div class="ai-header-bar">
+      <div>
+        <a href="projets.html" style="font-size: 0.88rem; color: var(--accent-primary); font-weight: 600;">← Projets</a>
+        <h1 style="font-size: 1.9rem; letter-spacing: -0.02em; margin-top: 0.35rem;">Reconnaissance de chiffres</h1>
+      </div>
+      <div class="ai-stats">
+        <div class="stat-pill">
+          <div class="stat-label">Exemples</div>
+          <div class="stat-val" id="stat-samples">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Précision</div>
+          <div class="stat-val" id="stat-acc">—</div>
+        </div>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="ai-workspace">
-        <div class="canvas-wrapper">
-          <canvas id="draw-canvas" width="240" height="240"></canvas>
-          <div class="btn-group" style="width: 240px;">
-            <button id="predict-btn" class="btn btn-primary" style="flex: 1;">Deviner</button>
-            <button id="clear-btn" class="btn btn-secondary">Effacer</button>
+    <div class="ai-grid">
+      <div class="card">
+        <div class="ai-card-header">
+          <span>Dessiner (0 – 9)</span>
+          <label class="grid-toggle">
+            <input type="checkbox" id="toggle-grid" checked>
+            <span>Grille 16×16</span>
+          </label>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="draw-canvas" width="272" height="272"></canvas>
+        </div>
+
+        <div class="btn-group" style="margin-bottom: 0.65rem;">
+          <button id="predict-btn" class="btn btn-primary" style="flex: 1;" type="button">Deviner</button>
+          <button id="clear-btn" class="btn btn-secondary" type="button">Effacer</button>
+        </div>
+        <button id="reset-btn" class="btn btn-secondary" style="width: 100%; font-size: 0.84rem; padding: 0.5rem;" type="button">Réinitialiser les poids</button>
+      </div>
+
+      <div class="ai-right-col">
+        <div class="card">
+          <div class="ai-card-header" style="margin-bottom: 0.75rem;">
+            <span>Prédiction</span>
+          </div>
+
+          <div class="pred-row">
+            <div class="pred-main">
+              <div id="pred-digit" class="pred-number">—</div>
+              <div id="pred-conf" class="pred-conf">Confiance : —</div>
+            </div>
+            <div class="vision-box">
+              <canvas id="preview-canvas" width="64" height="64"></canvas>
+              <span>Entrée 16×16</span>
+            </div>
+          </div>
+
+          <div class="feedback-zone">
+            <div class="feedback-label">Validation</div>
+            <div class="btn-group">
+              <button id="btn-yes" class="btn btn-mint" style="flex: 1;" type="button">Correct</button>
+              <button id="btn-no" class="btn btn-peach" style="flex: 1;" type="button">Faux</button>
+            </div>
+
+            <div id="correction-box" style="display: none; margin-top: 0.9rem;">
+              <div style="font-size: 0.82rem; color: var(--text-secondary);">Chiffre attendu :</div>
+              <div class="digit-picker" id="digit-picker">
+                <button class="digit-btn" data-d="0" type="button">0</button>
+                <button class="digit-btn" data-d="1" type="button">1</button>
+                <button class="digit-btn" data-d="2" type="button">2</button>
+                <button class="digit-btn" data-d="3" type="button">3</button>
+                <button class="digit-btn" data-d="4" type="button">4</button>
+                <button class="digit-btn" data-d="5" type="button">5</button>
+                <button class="digit-btn" data-d="6" type="button">6</button>
+                <button class="digit-btn" data-d="7" type="button">7</button>
+                <button class="digit-btn" data-d="8" type="button">8</button>
+                <button class="digit-btn" data-d="9" type="button">9</button>
+              </div>
+            </div>
+
+            <div id="status-line" class="status-line"></div>
           </div>
         </div>
 
-        <div class="ai-panel">
-          <div class="prediction-box">
-            <div>
-              <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 500;">Prédiction de l'IA</div>
-              <div id="pred-digit" class="prediction-digit">—</div>
-            </div>
-            <div style="flex: 1; max-width: 240px;">
-              <div style="display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600;">
-                <span>Confiance</span>
-                <span id="pred-conf">0 %</span>
-              </div>
-              <div class="confidence-bar-bg">
-                <div id="conf-bar" class="confidence-bar-fill"></div>
-              </div>
-            </div>
+        <div class="card">
+          <div class="ai-card-header" style="margin-bottom: 0.85rem;">
+            <span>Probabilités par neurone</span>
           </div>
-
-          <div>
-            <p style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.6rem;">
-              Quel chiffre avez-vous dessiné ?
-            </p>
-            <div class="digit-buttons" id="digit-buttons">
-              <button class="digit-btn" data-digit="0">0</button>
-              <button class="digit-btn" data-digit="1">1</button>
-              <button class="digit-btn" data-digit="2">2</button>
-              <button class="digit-btn" data-digit="3">3</button>
-              <button class="digit-btn" data-digit="4">4</button>
-              <button class="digit-btn" data-digit="5">5</button>
-              <button class="digit-btn" data-digit="6">6</button>
-              <button class="digit-btn" data-digit="7">7</button>
-              <button class="digit-btn" data-digit="8">8</button>
-              <button class="digit-btn" data-digit="9">9</button>
-            </div>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-            <span id="ai-status" class="ai-status">Dessinez un chiffre puis cliquez sur « Deviner ».</span>
-            <button id="reset-weights-btn" style="background: none; border: none; color: var(--text-secondary); font-size: 0.8rem; text-decoration: underline; cursor: pointer;">
-              Réinitialiser les poids
-            </button>
-          </div>
+          <div class="prob-list" id="prob-list"></div>
         </div>
       </div>
     </div>
@@ -103,289 +136,411 @@
     <p>© 2026 Alphonse Lebeslé — Hébergé sur GitHub Pages</p>
   </footer>
   <script>
-    const themeBtn = document.getElementById('theme-toggle');
-    function updateThemeIcon() {
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      themeBtn.textContent = isDark ? '☀️' : '🌙';
-      themeBtn.setAttribute('aria-label', isDark ? 'Activer le mode clair' : 'Activer le mode sombre');
-    }
-    updateThemeIcon();
-    themeBtn.addEventListener('click', () => {
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      if (isDark) {
-        document.documentElement.removeAttribute('data-theme');
-        localStorage.setItem('theme', 'light');
-      } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        localStorage.setItem('theme', 'dark');
+    (function() {
+      const btn = document.getElementById('theme-toggle');
+      const sunIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const moonIcon = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+      function syncTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        btn.innerHTML = isDark ? sunIcon : moonIcon;
+        btn.setAttribute('aria-label', isDark ? 'Passer en mode clair' : 'Passer en mode sombre');
       }
-      updateThemeIcon();
-    });
-  </script>
-  <script>
-    const GRID = 16;
-    const INPUT_SIZE = GRID * GRID;
-    const STORAGE_KEY = 'ai_digit_weights_v1';
 
-    const canvas = document.getElementById('draw-canvas');
-    const ctx = canvas.getContext('2d');
-    const predDigitEl = document.getElementById('pred-digit');
-    const predConfEl = document.getElementById('pred-conf');
-    const confBarEl = document.getElementById('conf-bar');
-    const statusEl = document.getElementById('ai-status');
+      syncTheme();
 
-    let drawing = false;
-    let lastInput = null;
-    let lastPrediction = null;
-
-    function initCanvas() {
-      ctx.fillStyle = '#14161A';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 18;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      lastInput = null;
-      lastPrediction = null;
-      predDigitEl.textContent = '—';
-      predConfEl.textContent = '0 %';
-      confBarEl.style.width = '0%';
-      statusEl.textContent = 'Dessinez un chiffre puis cliquez sur « Deviner ».';
-    }
-
-    function getPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: (clientX - rect.left) * (canvas.width / rect.width),
-        y: (clientY - rect.top) * (canvas.height / rect.height)
-      };
-    }
-
-    function startDraw(e) {
-      drawing = true;
-      const p = getPos(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    }
-
-    function moveDraw(e) {
-      if (!drawing) return;
-      e.preventDefault();
-      const p = getPos(e);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    }
-
-    function endDraw() {
-      drawing = false;
-    }
-
-    canvas.addEventListener('mousedown', startDraw);
-    canvas.addEventListener('mousemove', moveDraw);
-    window.addEventListener('mouseup', endDraw);
-    canvas.addEventListener('touchstart', startDraw, { passive: false });
-    canvas.addEventListener('touchmove', moveDraw, { passive: false });
-    canvas.addEventListener('touchend', endDraw);
-
-    function extractFeatures() {
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let minX = canvas.width, minY = canvas.height, maxX = 0, maxY = 0;
-      let found = false;
-
-      for (let y = 0; y < canvas.height; y++) {
-        for (let x = 0; x < canvas.width; x++) {
-          const val = img[(y * canvas.width + x) * 4];
-          if (val > 40) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-            found = true;
-          }
-        }
-      }
-      if (!found) return null;
-
-      const bw = Math.max(maxX - minX, 1);
-      const bh = Math.max(maxY - minY, 1);
-      const size = Math.max(bw, bh);
-
-      const off = document.createElement('canvas');
-      off.width = GRID;
-      off.height = GRID;
-      const octx = off.getContext('2d');
-      octx.fillStyle = '#000';
-      octx.fillRect(0, 0, GRID, GRID);
-
-      const pad = 2;
-      const target = GRID - pad * 2;
-      const scale = target / size;
-      const dw = bw * scale;
-      const dh = bh * scale;
-      const dx = (GRID - dw) / 2;
-      const dy = (GRID - dh) / 2;
-
-      octx.drawImage(canvas, minX, minY, bw, bh, dx, dy, dw, dh);
-      const small = octx.getImageData(0, 0, GRID, GRID).data;
-      const vec = new Float32Array(INPUT_SIZE);
-      for (let i = 0; i < INPUT_SIZE; i++) {
-        vec[i] = small[i * 4] / 255;
-      }
-      return vec;
-    }
-
-    function buildInitialModel() {
-      const weights = Array.from({ length: 10 }, () => new Float32Array(INPUT_SIZE));
-      const biases = new Float32Array(10);
-
-      const tmp = document.createElement('canvas');
-      tmp.width = canvas.width;
-      tmp.height = canvas.height;
-      const tctx = tmp.getContext('2d');
-
-      for (let d = 0; d < 10; d++) {
-        tctx.fillStyle = '#14161A';
-        tctx.fillRect(0, 0, tmp.width, tmp.height);
-        tctx.fillStyle = '#FFFFFF';
-        tctx.font = 'bold 170px Inter, Arial, sans-serif';
-        tctx.textAlign = 'center';
-        tctx.textBaseline = 'middle';
-        tctx.fillText(String(d), tmp.width / 2, tmp.height / 2 + 8);
-
-        const saved = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(tmp, 0, 0);
-        const feat = extractFeatures();
-        ctx.putImageData(saved, 0, 0);
-
-        if (feat) {
-          for (let i = 0; i < INPUT_SIZE; i++) {
-            weights[d][i] = (feat[i] - 0.25) * 0.35;
-          }
-        }
-      }
-      return { weights, biases };
-    }
-
-    function loadModel() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            weights: parsed.weights.map(arr => new Float32Array(arr)),
-            biases: new Float32Array(parsed.biases)
-          };
-        }
-      } catch (e) {}
-      return buildInitialModel();
-    }
-
-    function saveModel() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          weights: model.weights.map(w => Array.from(w)),
-          biases: Array.from(model.biases)
-        }));
-      } catch (e) {}
-    }
-
-    let model = loadModel();
-
-    function softmax(logits) {
-      const maxLogit = Math.max(...logits);
-      const exps = logits.map(v => Math.exp(v - maxLogit));
-      const sum = exps.reduce((a, b) => a + b, 0);
-      return exps.map(v => v / sum);
-    }
-
-    function predict(vec) {
-      const logits = new Array(10).fill(0);
-      for (let d = 0; d < 10; d++) {
-        let sum = model.biases[d];
-        const w = model.weights[d];
-        for (let i = 0; i < INPUT_SIZE; i++) {
-          sum += w[i] * vec[i];
-        }
-        logits[d] = sum;
-      }
-      const probs = softmax(logits);
-      let bestDigit = 0;
-      for (let d = 1; d < 10; d++) {
-        if (probs[d] > probs[bestDigit]) bestDigit = d;
-      }
-      return { digit: bestDigit, confidence: probs[bestDigit], probs };
-    }
-
-    function trainStep(vec, trueDigit, lr = 0.22) {
-      const { probs } = predict(vec);
-      for (let d = 0; d < 10; d++) {
-        const target = d === trueDigit ? 1 : 0;
-        const error = target - probs[d];
-        const w = model.weights[d];
-        for (let i = 0; i < INPUT_SIZE; i++) {
-          w[i] += lr * error * vec[i];
-        }
-        model.biases[d] += lr * error;
-      }
-      saveModel();
-    }
-
-    document.getElementById('predict-btn').addEventListener('click', () => {
-      const vec = extractFeatures();
-      if (!vec) {
-        statusEl.textContent = 'Dessinez d’abord un chiffre dans le carré.';
-        return;
-      }
-      lastInput = vec;
-      const res = predict(vec);
-      lastPrediction = res.digit;
-      const pct = Math.round(res.confidence * 100);
-
-      predDigitEl.textContent = res.digit;
-      predConfEl.textContent = pct + ' %';
-      confBarEl.style.width = pct + '%';
-      statusEl.textContent = 'Indiquez ci-dessus le chiffre que vous avez voulu dessiner.';
-    });
-
-    document.getElementById('clear-btn').addEventListener('click', initCanvas);
-
-    document.querySelectorAll('.digit-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const vec = lastInput || extractFeatures();
-        if (!vec) {
-          statusEl.textContent = 'Dessinez d’abord un chiffre.';
-          return;
-        }
-        if (lastPrediction === null) {
-          lastPrediction = predict(vec).digit;
-        }
-        const actual = parseInt(btn.dataset.digit, 10);
-
-        if (actual === lastPrediction) {
-          trainStep(vec, actual, 0.08);
-          statusEl.textContent = 'Bonne prédiction (' + actual + ') ! Poids renforcés.';
+      btn.addEventListener('click', function() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.setItem('theme', 'light');
         } else {
-          trainStep(vec, actual, 0.25);
-          const updated = predict(vec);
-          const pct = Math.round(updated.confidence * 100);
-          predDigitEl.textContent = updated.digit;
-          predConfEl.textContent = pct + ' %';
-          confBarEl.style.width = pct + '%';
-          lastPrediction = updated.digit;
-          statusEl.textContent = 'Erreur corrigée (' + actual + ') : les poids du modèle ont été mis à jour.';
+          document.documentElement.setAttribute('data-theme', 'dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        syncTheme();
+        if (typeof window.onThemeChange === 'function') {
+          window.onThemeChange();
         }
       });
-    });
+    })();
+  </script>
+  <script>
+    (function() {
+      const GRID = 16;
+      const INPUT_SIZE = GRID * GRID;
+      const STORAGE_KEY = 'alphonse_digit_nn_v2';
 
-    document.getElementById('reset-weights-btn').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      model = buildInitialModel();
-      statusEl.textContent = 'Poids réinitialisés aux valeurs d’origine.';
-    });
+      const canvas = document.getElementById('draw-canvas');
+      const ctx = canvas.getContext('2d');
+      const previewCanvas = document.getElementById('preview-canvas');
+      const pctx = previewCanvas.getContext('2d');
+      const toggleGrid = document.getElementById('toggle-grid');
 
-    initCanvas();
+      const predDigitEl = document.getElementById('pred-digit');
+      const predConfEl = document.getElementById('pred-conf');
+      const statusEl = document.getElementById('status-line');
+      const correctionBox = document.getElementById('correction-box');
+      const probListEl = document.getElementById('prob-list');
+      const statSamplesEl = document.getElementById('stat-samples');
+      const statAccEl = document.getElementById('stat-acc');
+
+      // 16x16 logical pixel grid buffer (0..1)
+      let gridBuffer = new Float32Array(INPUT_SIZE);
+      let drawing = false;
+      let lastCenteredVec = null;
+      let lastPred = null;
+      let samplesCount = 0;
+      let correctCount = 0;
+
+      // Build 10 probability rows
+      const probRows = [];
+      for (let d = 0; d < 10; d++) {
+        const row = document.createElement('div');
+        row.className = 'prob-row';
+        row.innerHTML =
+          '<span class="prob-digit">' + d + '</span>' +
+          '<div class="prob-track"><div class="prob-fill"></div></div>' +
+          '<span class="prob-pct">0.0%</span>';
+        probListEl.appendChild(row);
+        probRows.push({
+          row: row,
+          fill: row.querySelector('.prob-fill'),
+          pct: row.querySelector('.prob-pct')
+        });
+      }
+
+      function getPalette() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return isDark
+          ? { bg: '#16181D', fg: '#ECEEF2', grid: 'rgba(236, 238, 242, 0.10)' }
+          : { bg: '#FFFFFF', fg: '#2D333A', grid: 'rgba(45, 51, 58, 0.10)' };
+      }
+
+      function renderCanvas() {
+        const pal = getPalette();
+        const cell = canvas.width / GRID;
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const val = gridBuffer[y * GRID + x];
+            if (val > 0.01) {
+              ctx.fillStyle = pal.fg;
+              ctx.globalAlpha = Math.min(1, val);
+              ctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        if (toggleGrid.checked) {
+          ctx.strokeStyle = pal.grid;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let i = 1; i < GRID; i++) {
+            const pos = Math.round(i * cell) + 0.5;
+            ctx.moveTo(pos, 0);
+            ctx.lineTo(pos, canvas.height);
+            ctx.moveTo(0, pos);
+            ctx.lineTo(canvas.width, pos);
+          }
+          ctx.stroke();
+        }
+      }
+
+      function renderPreview(vec) {
+        const pal = getPalette();
+        const cell = previewCanvas.width / GRID;
+        pctx.fillStyle = pal.bg;
+        pctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+        if (!vec) return;
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const val = vec[y * GRID + x];
+            if (val > 0.01) {
+              pctx.fillStyle = pal.fg;
+              pctx.globalAlpha = Math.min(1, val);
+              pctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+          }
+        }
+        pctx.globalAlpha = 1;
+      }
+
+      window.onThemeChange = function() {
+        renderCanvas();
+        renderPreview(lastCenteredVec);
+      };
+
+      function paintAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const gx = ((clientX - rect.left) / rect.width) * GRID;
+        const gy = ((clientY - rect.top) / rect.height) * GRID;
+
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const dist = Math.hypot((x + 0.5) - gx, (y + 0.5) - gy);
+            if (dist < 1.35) {
+              const add = dist < 0.75 ? 1.0 : 0.45;
+              const idx = y * GRID + x;
+              gridBuffer[idx] = Math.min(1, Math.max(gridBuffer[idx], add));
+            }
+          }
+        }
+        renderCanvas();
+      }
+
+      canvas.addEventListener('mousedown', function(e) {
+        drawing = true;
+        paintAt(e.clientX, e.clientY);
+      });
+      canvas.addEventListener('mousemove', function(e) {
+        if (drawing) paintAt(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', function() { drawing = false; });
+
+      canvas.addEventListener('touchstart', function(e) {
+        e.preventDefault();
+        drawing = true;
+        paintAt(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      canvas.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+        if (drawing) paintAt(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      canvas.addEventListener('touchend', function() { drawing = false; });
+
+      toggleGrid.addEventListener('change', renderCanvas);
+
+      // Center bounding box inside 16x16 grid
+      function getCenteredVector() {
+        let minX = GRID, minY = GRID, maxX = -1, maxY = -1;
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            if (gridBuffer[y * GRID + x] > 0.1) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX === -1) return null;
+
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        const shiftX = Math.round((GRID - 1) / 2 - cx);
+        const shiftY = Math.round((GRID - 1) / 2 - cy);
+
+        const out = new Float32Array(INPUT_SIZE);
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const val = gridBuffer[y * GRID + x];
+            if (val > 0) {
+              const nx = x + shiftX;
+              const ny = y + shiftY;
+              if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) {
+                out[ny * GRID + nx] = val;
+              }
+            }
+          }
+        }
+        return out;
+      }
+
+      // Initialize weights with clean geometric prototypes
+      function createInitialModel() {
+        const weights = Array.from({ length: 10 }, () => new Float32Array(INPUT_SIZE));
+        const biases = new Float32Array(10);
+        const tmp = document.createElement('canvas');
+        tmp.width = GRID;
+        tmp.height = GRID;
+        const tctx = tmp.getContext('2d');
+
+        for (let d = 0; d < 10; d++) {
+          tctx.fillStyle = '#000';
+          tctx.fillRect(0, 0, GRID, GRID);
+          tctx.fillStyle = '#FFF';
+          tctx.font = 'bold 14px Inter, sans-serif';
+          tctx.textAlign = 'center';
+          tctx.textBaseline = 'middle';
+          tctx.fillText(String(d), GRID / 2, GRID / 2 + 1);
+
+          const data = tctx.getImageData(0, 0, GRID, GRID).data;
+          for (let i = 0; i < INPUT_SIZE; i++) {
+            const v = data[i * 4] / 255;
+            weights[d][i] = (v - 0.25) * 0.35;
+          }
+        }
+        return { weights: weights, biases: biases };
+      }
+
+      function loadModel() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              weights: parsed.weights.map(function(a) { return new Float32Array(a); }),
+              biases: new Float32Array(parsed.biases)
+            };
+          }
+        } catch (e) {}
+        return createInitialModel();
+      }
+
+      function saveModel() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            weights: model.weights.map(function(w) { return Array.from(w); }),
+            biases: Array.from(model.biases)
+          }));
+        } catch (e) {}
+      }
+
+      let model = loadModel();
+
+      function softmax(logits) {
+        const m = Math.max.apply(null, logits);
+        const exps = logits.map(function(v) { return Math.exp(v - m); });
+        const sum = exps.reduce(function(a, b) { return a + b; }, 0);
+        return exps.map(function(v) { return v / sum; });
+      }
+
+      function forward(vec) {
+        const logits = new Array(10).fill(0);
+        for (let d = 0; d < 10; d++) {
+          let s = model.biases[d];
+          const w = model.weights[d];
+          for (let i = 0; i < INPUT_SIZE; i++) {
+            s += w[i] * vec[i];
+          }
+          logits[d] = s;
+        }
+        const probs = softmax(logits);
+        let top = 0;
+        for (let d = 1; d < 10; d++) {
+          if (probs[d] > probs[top]) top = d;
+        }
+        return { digit: top, confidence: probs[top], probs: probs };
+      }
+
+      function updateUI(res) {
+        predDigitEl.textContent = res.digit;
+        predConfEl.textContent = 'Confiance : ' + (res.confidence * 100).toFixed(1) + '%';
+
+        for (let d = 0; d < 10; d++) {
+          const pct = (res.probs[d] * 100).toFixed(1);
+          probRows[d].fill.style.width = pct + '%';
+          probRows[d].pct.textContent = pct + '%';
+          probRows[d].row.classList.toggle('is-top', d === res.digit);
+        }
+      }
+
+      function train(vec, targetDigit, lr) {
+        const res = forward(vec);
+        for (let d = 0; d < 10; d++) {
+          const target = d === targetDigit ? 1 : 0;
+          const err = target - res.probs[d];
+          const w = model.weights[d];
+          for (let i = 0; i < INPUT_SIZE; i++) {
+            w[i] += lr * err * vec[i];
+          }
+          model.biases[d] += lr * err;
+        }
+        saveModel();
+      }
+
+      function updateStats() {
+        statSamplesEl.textContent = samplesCount;
+        statAccEl.textContent = samplesCount > 0
+          ? Math.round((correctCount / samplesCount) * 100) + '%'
+          : '—';
+      }
+
+      function clearAll() {
+        gridBuffer = new Float32Array(INPUT_SIZE);
+        lastCenteredVec = null;
+        lastPred = null;
+        predDigitEl.textContent = '—';
+        predConfEl.textContent = 'Confiance : —';
+        correctionBox.style.display = 'none';
+        statusEl.textContent = '';
+        for (let d = 0; d < 10; d++) {
+          probRows[d].fill.style.width = '0%';
+          probRows[d].pct.textContent = '0.0%';
+          probRows[d].row.classList.remove('is-top');
+        }
+        renderCanvas();
+        renderPreview(null);
+      }
+
+      document.getElementById('predict-btn').addEventListener('click', function() {
+        const vec = getCenteredVector();
+        if (!vec) {
+          statusEl.textContent = 'Grille vide.';
+          return;
+        }
+        lastCenteredVec = vec;
+        renderPreview(vec);
+        const res = forward(vec);
+        lastPred = res.digit;
+        correctionBox.style.display = 'none';
+        statusEl.textContent = '';
+        updateUI(res);
+      });
+
+      document.getElementById('clear-btn').addEventListener('click', clearAll);
+
+      document.getElementById('btn-yes').addEventListener('click', function() {
+        if (!lastCenteredVec || lastPred === null) return;
+        train(lastCenteredVec, lastPred, 0.12);
+        samplesCount++;
+        correctCount++;
+        updateStats();
+        correctionBox.style.display = 'none';
+        updateUI(forward(lastCenteredVec));
+        statusEl.textContent = 'Poids renforcés pour ' + lastPred + '.';
+      });
+
+      document.getElementById('btn-no').addEventListener('click', function() {
+        if (!lastCenteredVec) return;
+        correctionBox.style.display = 'block';
+      });
+
+      document.querySelectorAll('.digit-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          if (!lastCenteredVec) return;
+          const truth = parseInt(btn.dataset.d, 10);
+          train(lastCenteredVec, truth, 0.35);
+          samplesCount++;
+          if (truth === lastPred) correctCount++;
+          updateStats();
+          const updated = forward(lastCenteredVec);
+          lastPred = updated.digit;
+          updateUI(updated);
+          correctionBox.style.display = 'none';
+          statusEl.textContent = 'Poids corrigés vers ' + truth + '.';
+        });
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', function() {
+        localStorage.removeItem(STORAGE_KEY);
+        model = createInitialModel();
+        samplesCount = 0;
+        correctCount = 0;
+        updateStats();
+        clearAll();
+        statusEl.textContent = 'Poids réinitialisés.';
+      });
+
+      clearAll();
+    })();
   </script>
 </body>
 </html>
