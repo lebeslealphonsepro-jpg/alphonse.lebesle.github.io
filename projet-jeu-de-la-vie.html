@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jeu de la vie de Conway — Alphonse Lebeslé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=7">
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <span class="logo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Alphonse Lebeslé</span>
+      </a>
+      <div class="nav-right">
+        <nav>
+          <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="cv.html">Mon CV</a></li>
+            <li><a href="projets.html" class="active">Projets</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Changer de thème"></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="ai-header-bar">
+      <div>
+        <a href="projets.html" style="font-size: 0.88rem; color: var(--accent-primary); font-weight: 600;">← Projets</a>
+        <h1 style="font-size: 1.9rem; letter-spacing: -0.02em; margin-top: 0.35rem;">Jeu de la vie de Conway</h1>
+      </div>
+      <div class="ai-stats">
+        <div class="stat-pill">
+          <div class="stat-label">Génération</div>
+          <div class="stat-val" id="gol-gen">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Cellules</div>
+          <div class="stat-val" id="gol-pop">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lab-toolbar">
+        <div class="lab-controls">
+          <button id="gol-toggle" class="btn btn-primary" type="button">Démarrer</button>
+          <button id="gol-step" class="btn btn-secondary" type="button">+1 Étape</button>
+          <button id="gol-random" class="btn btn-secondary" type="button">Aléatoire</button>
+          <button id="gol-clear" class="btn btn-secondary" type="button">Effacer</button>
+        </div>
+
+        <div class="lab-controls">
+          <label class="lab-select">
+            <span>Motif :</span>
+            <select id="gol-preset">
+              <option value="glider">Planeur (Glider)</option>
+              <option value="gosper">Canon de Gosper</option>
+              <option value="pulsar">Pulsar</option>
+              <option value="lwss">Vaisseau (LWSS)</option>
+              <option value="penta">Pentadécathlon</option>
+            </select>
+          </label>
+          <button id="gol-load-preset" class="btn btn-mint" style="padding: 0.5rem 0.9rem;" type="button">Placer</button>
+
+          <label class="lab-range-wrap">
+            <span>Vitesse</span>
+            <input type="range" id="gol-speed" min="1" max="30" value="12">
+          </label>
+        </div>
+      </div>
+
+      <div class="lab-canvas-wrap">
+        <canvas id="gol-canvas" width="760" height="440"></canvas>
+      </div>
+
+      <p style="margin-top: 0.85rem; font-size: 0.84rem; color: var(--text-secondary);">
+        Cliquez ou glissez sur la grille pour ajouter ou effacer des cellules. Règles : une cellule naît avec 3 voisines et survit avec 2 ou 3 voisines.
+      </p>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 Alphonse Lebeslé — Hébergé sur GitHub Pages</p>
+  </footer>
+  <script>
+    (function() {
+      const btn = document.getElementById('theme-toggle');
+      const sunIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const moonIcon = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+      function syncTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        btn.innerHTML = isDark ? sunIcon : moonIcon;
+        btn.setAttribute('aria-label', isDark ? 'Passer en mode clair' : 'Passer en mode sombre');
+      }
+
+      syncTheme();
+
+      btn.addEventListener('click', function() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.setItem('theme', 'light');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        syncTheme();
+        if (typeof window.onThemeChange === 'function') {
+          window.onThemeChange();
+        }
+      });
+    })();
+  </script>
+  <script>
+    (function() {
+      const COLS = 57;
+      const ROWS = 33;
+      const CELL = 13;
+
+      const canvas = document.getElementById('gol-canvas');
+      canvas.width = COLS * CELL;
+      canvas.height = ROWS * CELL;
+      const ctx = canvas.getContext('2d');
+
+      const genEl = document.getElementById('gol-gen');
+      const popEl = document.getElementById('gol-pop');
+      const toggleBtn = document.getElementById('gol-toggle');
+      const speedInput = document.getElementById('gol-speed');
+      const presetSelect = document.getElementById('gol-preset');
+
+      let grid = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+      let generation = 0;
+      let running = false;
+      let timerId = null;
+      let isDrawing = false;
+      let drawValue = 1;
+
+      const PATTERNS = {
+        glider: [[0,1],[1,2],[2,0],[2,1],[2,2]],
+        lwss: [[0,1],[0,4],[1,0],[2,0],[2,4],[3,0],[3,1],[3,2],[3,3]],
+        penta: [
+          [0,1],[1,1],[2,0],[2,2],[3,1],[4,1],[5,1],[6,1],[7,0],[7,2],[8,1],[9,1]
+        ],
+        pulsar: [
+          [0,2],[0,3],[0,4],[0,8],[0,9],[0,10],
+          [2,0],[2,5],[2,7],[2,12],
+          [3,0],[3,5],[3,7],[3,12],
+          [4,0],[4,5],[4,7],[4,12],
+          [5,2],[5,3],[5,4],[5,8],[5,9],[5,10],
+          [7,2],[7,3],[7,4],[7,8],[7,9],[7,10],
+          [8,0],[8,5],[8,7],[8,12],
+          [9,0],[9,5],[9,7],[9,12],
+          [10,0],[10,5],[10,7],[10,12],
+          [12,2],[12,3],[12,4],[12,8],[12,9],[12,10]
+        ],
+        gosper: [
+          [0,24],[1,22],[1,24],[2,12],[2,13],[2,20],[2,21],[2,34],[2,35],
+          [3,11],[3,15],[3,20],[3,21],[3,34],[3,35],[4,0],[4,1],[4,10],
+          [4,16],[4,20],[4,21],[5,0],[5,1],[5,10],[5,14],[5,16],[5,17],
+          [5,22],[5,24],[6,10],[6,16],[6,24],[7,11],[7,15],[8,12],[8,13]
+        ]
+      };
+
+      function getPalette() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return isDark
+          ? { bg: '#16181D', alive: '#82B8A3', grid: 'rgba(255,255,255,0.06)' }
+          : { bg: '#FFFFFF', alive: '#6B9E8A', grid: 'rgba(45,51,58,0.08)' };
+      }
+
+      function countPopulation() {
+        let count = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) count += grid[r][c];
+        }
+        return count;
+      }
+
+      function render() {
+        const pal = getPalette();
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = pal.alive;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (grid[r][c]) {
+              ctx.fillRect(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2);
+            }
+          }
+        }
+
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let c = 1; c < COLS; c++) {
+          const x = c * CELL + 0.5;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+        }
+        for (let r = 1; r < ROWS; r++) {
+          const y = r * CELL + 0.5;
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+        }
+        ctx.stroke();
+
+        genEl.textContent = generation;
+        popEl.textContent = countPopulation();
+      }
+
+      window.onThemeChange = render;
+
+      function step() {
+        const next = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            let neighbors = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = (r + dr + ROWS) % ROWS;
+                const nc = (c + dc + COLS) % COLS;
+                neighbors += grid[nr][nc];
+              }
+            }
+            const alive = grid[r][c] === 1;
+            if ((alive && (neighbors === 2 || neighbors === 3)) || (!alive && neighbors === 3)) {
+              next[r][c] = 1;
+            }
+          }
+        }
+        grid = next;
+        generation++;
+        render();
+      }
+
+      function setRunning(state) {
+        running = state;
+        toggleBtn.textContent = running ? 'Pause' : 'Démarrer';
+        if (timerId) clearInterval(timerId);
+        if (running) {
+          const delay = Math.round(1000 / parseInt(speedInput.value, 10));
+          timerId = setInterval(step, delay);
+        }
+      }
+
+      function placePattern(name) {
+        setRunning(false);
+        grid = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+        generation = 0;
+        const pts = PATTERNS[name] || [];
+        let maxR = 0, maxC = 0;
+        pts.forEach(function(p) {
+          if (p[0] > maxR) maxR = p[0];
+          if (p[1] > maxC) maxC = p[1];
+        });
+        const offR = Math.max(1, Math.floor((ROWS - maxR) / 2));
+        const offC = Math.max(1, Math.floor((COLS - maxC) / 2));
+        pts.forEach(function(p) {
+          const r = offR + p[0];
+          const c = offC + p[1];
+          if (r >= 0 && r < ROWS && c >= 0 && c < COLS) grid[r][c] = 1;
+        });
+        render();
+      }
+
+      function getCellCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor(((clientX - rect.left) / rect.width) * COLS);
+        const r = Math.floor(((clientY - rect.top) / rect.height) * ROWS);
+        return { r: r, c: c };
+      }
+
+      canvas.addEventListener('mousedown', function(e) {
+        const pos = getCellCoords(e.clientX, e.clientY);
+        if (pos.r >= 0 && pos.r < ROWS && pos.c >= 0 && pos.c < COLS) {
+          isDrawing = true;
+          drawValue = grid[pos.r][pos.c] ? 0 : 1;
+          grid[pos.r][pos.c] = drawValue;
+          render();
+        }
+      });
+
+      canvas.addEventListener('mousemove', function(e) {
+        if (!isDrawing) return;
+        const pos = getCellCoords(e.clientX, e.clientY);
+        if (pos.r >= 0 && pos.r < ROWS && pos.c >= 0 && pos.c < COLS) {
+          grid[pos.r][pos.c] = drawValue;
+          render();
+        }
+      });
+
+      window.addEventListener('mouseup', function() { isDrawing = false; });
+
+      toggleBtn.addEventListener('click', function() { setRunning(!running); });
+      document.getElementById('gol-step').addEventListener('click', function() {
+        setRunning(false);
+        step();
+      });
+      document.getElementById('gol-random').addEventListener('click', function() {
+        setRunning(false);
+        generation = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            grid[r][c] = Math.random() < 0.28 ? 1 : 0;
+          }
+        }
+        render();
+      });
+      document.getElementById('gol-clear').addEventListener('click', function() {
+        setRunning(false);
+        generation = 0;
+        grid = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+        render();
+      });
+      document.getElementById('gol-load-preset').addEventListener('click', function() {
+        placePattern(presetSelect.value);
+      });
+      speedInput.addEventListener('input', function() {
+        if (running) setRunning(true);
+      });
+
+      placePattern('gosper');
+    })();
+  </script>
+</body>
+</html>

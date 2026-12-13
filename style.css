@@ -1,4 +1,4 @@
-/* Identical clean pastel theme v6 */
+/* Clean pastel & dark theme v7 */
 :root {
   --bg-main: #FAF9F6;
   --bg-card: #FFFFFF;
@@ -717,3 +717,166 @@ footer {
   nav ul { gap: 0.35rem; }
   .digit-picker { grid-template-columns: repeat(5, 1fr); }
 }
+
+/* --- Mini-Apps Shared Controls & Canvas --- */
+.lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.lab-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.lab-select,
+.lab-range-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.lab-select select {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.lab-select select option {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.lab-range-wrap input[type="range"] {
+  width: 90px;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.lab-canvas-wrap {
+  width: 100%;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  background-color: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.5rem;
+}
+
+.lab-canvas-wrap canvas {
+  display: block;
+  border-radius: 6px;
+  touch-action: none;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.9rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  display: inline-block;
+}
+
+/* --- Minesweeper Specific --- */
+.mine-board-scroll {
+  width: 100%;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+.mine-grid {
+  display: grid;
+  gap: 3px;
+  background-color: var(--border-subtle);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  user-select: none;
+}
+
+.mine-cell {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  border: none;
+  background-color: var(--bg-accent-sky);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.mine-cell:hover:not(.revealed):not(.game-over) {
+  filter: brightness(0.95);
+}
+
+.mine-cell.revealed {
+  background-color: var(--bg-main);
+  cursor: default;
+}
+
+.mine-cell.flagged {
+  background-color: var(--bg-accent-peach);
+  color: var(--accent-peach);
+}
+
+.mine-cell.mine-hit {
+  background-color: #E06C75;
+  color: #FFFFFF;
+}
+
+.mine-cell.mine-shown {
+  background-color: var(--bg-accent-lavender);
+  color: var(--text-primary);
+}
+
+.mine-n1 { color: #4A89DC; }
+.mine-n2 { color: #5B9A82; }
+.mine-n3 { color: #D96B6B; }
+.mine-n4 { color: #7E6BC4; }
+.mine-n5 { color: #C97A4B; }
+.mine-n6 { color: #3B9EA8; }
+.mine-n7 { color: #2D333A; }
+.mine-n8 { color: #7F8C8D; }
+
+html[data-theme="dark"] .mine-n7 { color: #ECEEF2; }

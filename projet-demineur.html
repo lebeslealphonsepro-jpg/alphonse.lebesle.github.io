@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Démineur — Alphonse Lebeslé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=7">
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <span class="logo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Alphonse Lebeslé</span>
+      </a>
+      <div class="nav-right">
+        <nav>
+          <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="cv.html">Mon CV</a></li>
+            <li><a href="projets.html" class="active">Projets</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Changer de thème"></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="ai-header-bar">
+      <div>
+        <a href="projets.html" style="font-size: 0.88rem; color: var(--accent-primary); font-weight: 600;">← Projets</a>
+        <h1 style="font-size: 1.9rem; letter-spacing: -0.02em; margin-top: 0.35rem;">Démineur</h1>
+      </div>
+      <div class="ai-stats">
+        <div class="stat-pill">
+          <div class="stat-label">Mines</div>
+          <div class="stat-val" id="mine-left">10</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Temps</div>
+          <div class="stat-val" id="mine-time">0s</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lab-toolbar">
+        <div class="lab-controls">
+          <label class="lab-select">
+            <span>Niveau :</span>
+            <select id="mine-diff">
+              <option value="easy">Débutant (9×9 · 10 mines)</option>
+              <option value="medium">Intermédiaire (16×16 · 40 mines)</option>
+              <option value="hard">Expert (24×16 · 75 mines)</option>
+            </select>
+          </label>
+          <button id="mine-new" class="btn btn-primary" type="button">Nouvelle partie</button>
+        </div>
+
+        <div class="lab-controls">
+          <button id="mine-flag-mode" class="btn btn-secondary" type="button">Mode : Révéler</button>
+        </div>
+      </div>
+
+      <div id="mine-status" class="status-line" style="margin-top: 0; margin-bottom: 0.75rem;"></div>
+
+      <div class="mine-board-scroll">
+        <div id="mine-board" class="mine-grid"></div>
+      </div>
+
+      <p style="margin-top: 0.9rem; font-size: 0.84rem; color: var(--text-secondary);">
+        Clic gauche pour révéler une case, clic droit (ou bouton « Mode : Drapeau ») pour poser un drapeau. Le premier clic est toujours sûr.
+      </p>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 Alphonse Lebeslé — Hébergé sur GitHub Pages</p>
+  </footer>
+  <script>
+    (function() {
+      const btn = document.getElementById('theme-toggle');
+      const sunIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const moonIcon = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+      function syncTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        btn.innerHTML = isDark ? sunIcon : moonIcon;
+        btn.setAttribute('aria-label', isDark ? 'Passer en mode clair' : 'Passer en mode sombre');
+      }
+
+      syncTheme();
+
+      btn.addEventListener('click', function() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.setItem('theme', 'light');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        syncTheme();
+        if (typeof window.onThemeChange === 'function') {
+          window.onThemeChange();
+        }
+      });
+    })();
+  </script>
+  <script>
+    (function() {
+      const DIFFS = {
+        easy: { rows: 9, cols: 9, mines: 10 },
+        medium: { rows: 16, cols: 16, mines: 40 },
+        hard: { rows: 16, cols: 24, mines: 75 }
+      };
+
+      const boardEl = document.getElementById('mine-board');
+      const diffSelect = document.getElementById('mine-diff');
+      const mineLeftEl = document.getElementById('mine-left');
+      const timeEl = document.getElementById('mine-time');
+      const statusEl = document.getElementById('mine-status');
+      const flagModeBtn = document.getElementById('mine-flag-mode');
+
+      let rows = 9, cols = 9, totalMines = 10;
+      let grid = [];
+      let firstClick = true;
+      let gameOver = false;
+      let flagsCount = 0;
+      let revealedCount = 0;
+      let seconds = 0;
+      let timerId = null;
+      let flagMode = false;
+
+      function startTimer() {
+        if (timerId) return;
+        timerId = setInterval(function() {
+          seconds++;
+          timeEl.textContent = seconds + 's';
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      function initGame() {
+        stopTimer();
+        const cfg = DIFFS[diffSelect.value] || DIFFS.easy;
+        rows = cfg.rows;
+        cols = cfg.cols;
+        totalMines = cfg.mines;
+        firstClick = true;
+        gameOver = false;
+        flagsCount = 0;
+        revealedCount = 0;
+        seconds = 0;
+
+        mineLeftEl.textContent = totalMines;
+        timeEl.textContent = '0s';
+        statusEl.textContent = '';
+
+        grid = Array.from({ length: rows }, function(_, r) {
+          return Array.from({ length: cols }, function(_, c) {
+            return { r: r, c: c, mine: false, revealed: false, flagged: false, adj: 0, el: null };
+          });
+        });
+
+        boardEl.innerHTML = '';
+        boardEl.style.gridTemplateColumns = 'repeat(' + cols + ', 28px)';
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mine-cell';
+            btn.addEventListener('click', function() { handleLeftClick(r, c); });
+            btn.addEventListener('contextmenu', function(e) {
+              e.preventDefault();
+              toggleFlag(r, c);
+            });
+            grid[r][c].el = btn;
+            boardEl.appendChild(btn);
+          }
+        }
+      }
+
+      function placeMines(safeR, safeC) {
+        let placed = 0;
+        while (placed < totalMines) {
+          const r = Math.floor(Math.random() * rows);
+          const c = Math.floor(Math.random() * cols);
+          if (grid[r][c].mine) continue;
+          if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+          grid[r][c].mine = true;
+          placed++;
+        }
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (grid[r][c].mine) continue;
+            let count = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc].mine) {
+                  count++;
+                }
+              }
+            }
+            grid[r][c].adj = count;
+          }
+        }
+      }
+
+      function toggleFlag(r, c) {
+        if (gameOver) return;
+        const cell = grid[r][c];
+        if (cell.revealed) return;
+        cell.flagged = !cell.flagged;
+        flagsCount += cell.flagged ? 1 : -1;
+        cell.el.classList.toggle('flagged', cell.flagged);
+        cell.el.textContent = cell.flagged ? '⚑' : '';
+        mineLeftEl.textContent = totalMines - flagsCount;
+      }
+
+      function revealCell(r, c) {
+        const cell = grid[r][c];
+        if (cell.revealed || cell.flagged) return;
+
+        cell.revealed = true;
+        cell.el.classList.add('revealed');
+        revealedCount++;
+
+        if (cell.mine) {
+          cell.el.classList.add('mine-hit');
+          cell.el.textContent = '●';
+          endGame(false);
+          return;
+        }
+
+        if (cell.adj > 0) {
+          cell.el.textContent = cell.adj;
+          cell.el.classList.add('mine-n' + cell.adj);
+        } else {
+          // Flood fill empty neighbors
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                revealCell(nr, nc);
+              }
+            }
+          }
+        }
+
+        if (!gameOver && revealedCount === rows * cols - totalMines) {
+          endGame(true);
+        }
+      }
+
+      function handleLeftClick(r, c) {
+        if (gameOver) return;
+        if (flagMode) {
+          toggleFlag(r, c);
+          return;
+        }
+        const cell = grid[r][c];
+        if (cell.flagged) return;
+
+        if (firstClick) {
+          firstClick = false;
+          placeMines(r, c);
+          startTimer();
+        }
+
+        // Chord reveal if clicking an already revealed numbered cell with matching flags
+        if (cell.revealed && cell.adj > 0) {
+          let adjFlags = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc].flagged) {
+                adjFlags++;
+              }
+            }
+          }
+          if (adjFlags === cell.adj) {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !grid[nr][nc].revealed && !grid[nr][nc].flagged) {
+                  revealCell(nr, nc);
+                }
+              }
+            }
+          }
+          return;
+        }
+
+        revealCell(r, c);
+      }
+
+      function endGame(won) {
+        gameOver = true;
+        stopTimer();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = grid[r][c];
+            cell.el.classList.add('game-over');
+            if (cell.mine && !cell.revealed) {
+              cell.el.classList.add('mine-shown');
+              cell.el.textContent = won ? '⚑' : '●';
+            }
+          }
+        }
+        if (won) {
+          mineLeftEl.textContent = '0';
+          statusEl.textContent = 'Victoire en ' + seconds + 's !';
+        } else {
+          statusEl.textContent = 'Partie terminée — une mine a explosé.';
+        }
+      }
+
+      document.getElementById('mine-new').addEventListener('click', initGame);
+      diffSelect.addEventListener('change', initGame);
+      flagModeBtn.addEventListener('click', function() {
+        flagMode = !flagMode;
+        flagModeBtn.textContent = flagMode ? 'Mode : Drapeau ⚑' : 'Mode : Révéler';
+        flagModeBtn.classList.toggle('btn-mint', flagMode);
+      });
+
+      initGame();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualiseur de Pathfinding — Alphonse Lebeslé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=7">
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <span class="logo-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Alphonse Lebeslé</span>
+      </a>
+      <div class="nav-right">
+        <nav>
+          <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="cv.html">Mon CV</a></li>
+            <li><a href="projets.html" class="active">Projets</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </nav>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Changer de thème"></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="ai-header-bar">
+      <div>
+        <a href="projets.html" style="font-size: 0.88rem; color: var(--accent-primary); font-weight: 600;">← Projets</a>
+        <h1 style="font-size: 1.9rem; letter-spacing: -0.02em; margin-top: 0.35rem;">Visualiseur de Pathfinding</h1>
+      </div>
+      <div class="ai-stats">
+        <div class="stat-pill">
+          <div class="stat-label">Cases explorées</div>
+          <div class="stat-val" id="pf-visited">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Longueur chemin</div>
+          <div class="stat-val" id="pf-length">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lab-toolbar">
+        <div class="lab-controls">
+          <label class="lab-select">
+            <span>Algorithme :</span>
+            <select id="pf-algo">
+              <option value="astar">A* (Manhattan)</option>
+              <option value="dijkstra">Dijkstra</option>
+              <option value="bfs">Parcours en largeur (BFS)</option>
+            </select>
+          </label>
+          <button id="pf-run" class="btn btn-primary" type="button">Lancer</button>
+          <button id="pf-maze" class="btn btn-secondary" type="button">Générer labyrinthe</button>
+        </div>
+
+        <div class="lab-controls">
+          <button id="pf-clear-path" class="btn btn-secondary" type="button">Effacer le tracé</button>
+          <button id="pf-clear-all" class="btn btn-secondary" type="button">Tout vider</button>
+        </div>
+      </div>
+
+      <div class="lab-canvas-wrap">
+        <canvas id="pf-canvas" width="760" height="400"></canvas>
+      </div>
+
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-swatch" style="background: #6B9E8A;"></span>Départ (glisser)</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: #D48C6A;"></span>Arrivée (glisser)</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: #3B424C;"></span>Mur (cliquer / glisser)</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: #9CC5DF;"></span>Exploré</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: #A69BD1;"></span>Plus court chemin</span>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 Alphonse Lebeslé — Hébergé sur GitHub Pages</p>
+  </footer>
+  <script>
+    (function() {
+      const btn = document.getElementById('theme-toggle');
+      const sunIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const moonIcon = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+      function syncTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        btn.innerHTML = isDark ? sunIcon : moonIcon;
+        btn.setAttribute('aria-label', isDark ? 'Passer en mode clair' : 'Passer en mode sombre');
+      }
+
+      syncTheme();
+
+      btn.addEventListener('click', function() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.setItem('theme', 'light');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        syncTheme();
+        if (typeof window.onThemeChange === 'function') {
+          window.onThemeChange();
+        }
+      });
+    })();
+  </script>
+  <script>
+    (function() {
+      const COLS = 38;
+      const ROWS = 20;
+      const CELL = 20;
+
+      const canvas = document.getElementById('pf-canvas');
+      canvas.width = COLS * CELL;
+      canvas.height = ROWS * CELL;
+      const ctx = canvas.getContext('2d');
+
+      const algoSelect = document.getElementById('pf-algo');
+      const visitedEl = document.getElementById('pf-visited');
+      const lengthEl = document.getElementById('pf-length');
+
+      // 0 = empty, 1 = wall
+      let walls = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+      let start = { r: 10, c: 6 };
+      let goal = { r: 10, c: 31 };
+
+      let visitedSet = new Set();
+      let pathSet = new Set();
+      let animTimers = [];
+      let dragMode = null; // 'start' | 'goal' | 'wall-add' | 'wall-rem'
+
+      function key(r, c) { return r + ',' + c; }
+
+      function getPalette() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return isDark
+          ? {
+              bg: '#16181D',
+              grid: 'rgba(255,255,255,0.07)',
+              wall: '#3A404D',
+              visited: 'rgba(131, 180, 214, 0.35)',
+              path: '#A69BD1',
+              start: '#82B8A3',
+              goal: '#E2A183'
+            }
+          : {
+              bg: '#FFFFFF',
+              grid: 'rgba(45,51,58,0.09)',
+              wall: '#3B424C',
+              visited: 'rgba(106, 158, 194, 0.35)',
+              path: '#8A7FB5',
+              start: '#6B9E8A',
+              goal: '#D48C6A'
+            };
+      }
+
+      function render() {
+        const pal = getPalette();
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const k = key(r, c);
+            if (walls[r][c]) {
+              ctx.fillStyle = pal.wall;
+              ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
+            } else if (pathSet.has(k)) {
+              ctx.fillStyle = pal.path;
+              ctx.fillRect(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2);
+            } else if (visitedSet.has(k)) {
+              ctx.fillStyle = pal.visited;
+              ctx.fillRect(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2);
+            }
+          }
+        }
+
+        // Start & Goal
+        ctx.fillStyle = pal.start;
+        ctx.fillRect(start.c * CELL + 2, start.r * CELL + 2, CELL - 4, CELL - 4);
+
+        ctx.fillStyle = pal.goal;
+        ctx.fillRect(goal.c * CELL + 2, goal.r * CELL + 2, CELL - 4, CELL - 4);
+
+        // Grid lines
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let c = 1; c < COLS; c++) {
+          const x = c * CELL + 0.5;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+        }
+        for (let r = 1; r < ROWS; r++) {
+          const y = r * CELL + 0.5;
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+        }
+        ctx.stroke();
+      }
+
+      window.onThemeChange = render;
+
+      function stopAnimations() {
+        animTimers.forEach(clearTimeout);
+        animTimers = [];
+      }
+
+      function clearSearch(resetStats) {
+        stopAnimations();
+        visitedSet.clear();
+        pathSet.clear();
+        if (resetStats) {
+          visitedEl.textContent = '0';
+          lengthEl.textContent = '—';
+        }
+        render();
+      }
+
+      function runSearch() {
+        clearSearch(true);
+        const algo = algoSelect.value;
+        const startK = key(start.r, start.c);
+        const goalK = key(goal.r, goal.c);
+
+        const dist = {};
+        const prev = {};
+        const closed = new Set();
+        const open = [{ r: start.r, c: start.c, g: 0, f: 0 }];
+        dist[startK] = 0;
+
+        const visitedOrder = [];
+        let found = false;
+
+        function heuristic(r, c) {
+          return Math.abs(r - goal.r) + Math.abs(c - goal.c);
+        }
+
+        while (open.length > 0) {
+          if (algo === 'astar' || algo === 'dijkstra') {
+            open.sort(function(a, b) { return a.f - b.f; });
+          }
+          const curr = open.shift();
+          const ck = key(curr.r, curr.c);
+          if (closed.has(ck)) continue;
+          closed.add(ck);
+          visitedOrder.push(ck);
+
+          if (ck === goalK) {
+            found = true;
+            break;
+          }
+
+          const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+          for (let i = 0; i < dirs.length; i++) {
+            const nr = curr.r + dirs[i][0];
+            const nc = curr.c + dirs[i][1];
+            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+            if (walls[nr][nc]) continue;
+            const nk = key(nr, nc);
+            if (closed.has(nk)) continue;
+
+            const ng = curr.g + 1;
+            if (dist[nk] === undefined || ng < dist[nk]) {
+              dist[nk] = ng;
+              prev[nk] = ck;
+              const h = algo === 'astar' ? heuristic(nr, nc) : 0;
+              open.push({ r: nr, c: nc, g: ng, f: ng + h });
+            }
+          }
+        }
+
+        const shortestPath = [];
+        if (found) {
+          let cur = goalK;
+          while (cur && cur !== startK) {
+            shortestPath.unshift(cur);
+            cur = prev[cur];
+          }
+        }
+
+        // Animate exploration
+        visitedOrder.forEach(function(vk, idx) {
+          const t = setTimeout(function() {
+            visitedSet.add(vk);
+            visitedEl.textContent = visitedSet.size;
+            render();
+          }, idx * 7);
+          animTimers.push(t);
+        });
+
+        const totalDelay = visitedOrder.length * 7 + 30;
+        const endTimer = setTimeout(function() {
+          if (!found) {
+            lengthEl.textContent = 'Aucun';
+            return;
+          }
+          shortestPath.forEach(function(pk, idx) {
+            const pt = setTimeout(function() {
+              pathSet.add(pk);
+              lengthEl.textContent = pathSet.size;
+              render();
+            }, idx * 18);
+            animTimers.push(pt);
+          });
+        }, totalDelay);
+        animTimers.push(endTimer);
+      }
+
+      function generateMaze() {
+        clearSearch(true);
+        walls = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if ((r === start.r && c === start.c) || (r === goal.r && c === goal.c)) continue;
+            if (Math.random() < 0.28) {
+              walls[r][c] = 1;
+            }
+          }
+        }
+        render();
+      }
+
+      function getCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor(((clientX - rect.left) / rect.width) * COLS);
+        const r = Math.floor(((clientY - rect.top) / rect.height) * ROWS);
+        return { r: r, c: c };
+      }
+
+      canvas.addEventListener('mousedown', function(e) {
+        const pos = getCoords(e.clientX, e.clientY);
+        if (pos.r < 0 || pos.r >= ROWS || pos.c < 0 || pos.c >= COLS) return;
+        clearSearch(true);
+
+        if (pos.r === start.r && pos.c === start.c) {
+          dragMode = 'start';
+        } else if (pos.r === goal.r && pos.c === goal.c) {
+          dragMode = 'goal';
+        } else {
+          dragMode = walls[pos.r][pos.c] ? 'wall-rem' : 'wall-add';
+          walls[pos.r][pos.c] = dragMode === 'wall-add' ? 1 : 0;
+          render();
+        }
+      });
+
+      canvas.addEventListener('mousemove', function(e) {
+        if (!dragMode) return;
+        const pos = getCoords(e.clientX, e.clientY);
+        if (pos.r < 0 || pos.r >= ROWS || pos.c < 0 || pos.c >= COLS) return;
+
+        if (dragMode === 'start') {
+          if (!walls[pos.r][pos.c] && !(pos.r === goal.r && pos.c === goal.c)) {
+            start = { r: pos.r, c: pos.c };
+            render();
+          }
+        } else if (dragMode === 'goal') {
+          if (!walls[pos.r][pos.c] && !(pos.r === start.r && pos.c === start.c)) {
+            goal = { r: pos.r, c: pos.c };
+            render();
+          }
+        } else {
+          if ((pos.r === start.r && pos.c === start.c) || (pos.r === goal.r && pos.c === goal.c)) return;
+          walls[pos.r][pos.c] = dragMode === 'wall-add' ? 1 : 0;
+          render();
+        }
+      });
+
+      window.addEventListener('mouseup', function() { dragMode = null; });
+
+      document.getElementById('pf-run').addEventListener('click', runSearch);
+      document.getElementById('pf-maze').addEventListener('click', generateMaze);
+      document.getElementById('pf-clear-path').addEventListener('click', function() { clearSearch(true); });
+      document.getElementById('pf-clear-all').addEventListener('click', function() {
+        walls = Array.from({ length: ROWS }, () => new Uint8Array(COLS));
+        clearSearch(true);
+      });
+
+      // Draw a clean default obstacle barrier so user can immediately click "Lancer"
+      for (let r = 3; r <= 16; r++) {
+        if (r !== 10) walls[r][18] = 1;
+      }
+      walls[10][18] = 1;
+      walls[2][18] = 1;
+      render();
+    })();
+  </script>
+</body>
+</html>

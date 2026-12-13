@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script>
     (function() {
       const saved = localStorage.getItem('theme');
@@ -85,25 +85,26 @@
       </div>
     </div>
 
-    <h2 class="section-title">Projets à la une</h2>
+    <h2 class="section-title">Mini-programmes & Projets</h2>
     <div class="grid-2">
       <a href="projet-ia-chiffres.html" class="card">
         <span class="badge" style="background-color: var(--bg-accent-mint); margin-bottom: 0.8rem;">IA & Réseau de neurones</span>
         <h3>Reconnaissance de chiffres</h3>
-        <p>Grille 16×16 interactive : prédiction en direct, confiance et mise à jour des poids en cas d'erreur.</p>
+        <p>Grille 16×16 interactive : prédiction en direct, confiance et apprentissage en 1 clic.</p>
         <div class="tags">
           <span class="tag mint">Perceptron</span>
           <span class="tag lavender">JavaScript</span>
         </div>
       </a>
-      <div class="card">
-        <span class="badge" style="background-color: var(--bg-accent-lavender); color: var(--accent-secondary); margin-bottom: 0.8rem;">Projet</span>
-        <h3>Projet 2</h3>
-        <p>Contenu à venir.</p>
+      <a href="projet-pathfinding.html" class="card">
+        <span class="badge" style="background-color: var(--bg-accent-lavender); color: var(--accent-secondary); margin-bottom: 0.8rem;">Algorithmique</span>
+        <h3>Visualiseur de Pathfinding</h3>
+        <p>Exploration en temps réel des algorithmes A*, Dijkstra et BFS avec génération de labyrinthes.</p>
         <div class="tags">
-          <span class="tag">À venir</span>
+          <span class="tag lavender">A* / Dijkstra / BFS</span>
+          <span class="tag">Graphes</span>
         </div>
-      </div>
+      </a>
     </div>
   </main>
 
