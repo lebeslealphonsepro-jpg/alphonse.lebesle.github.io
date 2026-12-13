@@ -1,31 +1,99 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <title>Ma première page</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accueil — Portfolio & CV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Bienvenue sur mon site</h1>
-    <p>Un petit exemple de page en HTML.</p>
+    <div class="nav-container">
+      <a href="index.html" class="logo"><span class="logo-dot"></span> Mon Portfolio</a>
+      <nav>
+        <ul>
+          <li><a href="index.html" class="active">Accueil</a></li>
+          <li><a href="cv.html">Mon CV</a></li>
+          <li><a href="projets.html">Projets</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
   </header>
 
   <main>
-    <h2>Ce que j'aime</h2>
-    <ul>
-      <li>Coder des pages web</li>
-      <li>Apprendre de nouveaux outils</li>
-      <li>Boire un bon café</li>
-    </ul>
+    <section class="hero">
+      <span class="badge">Étudiant en BTS CIEL • En recherche de stage</span>
+      <h1>Bonjour, je suis [Prénom Nom]</h1>
+      <p>
+        Passionné par l'informatique, les réseaux, la cybersécurité et le développement logiciel. 
+        Je conçois des outils techniques fiables et m'investis dans des projets mêlant programmation, administration système et analyse stratégique.
+      </p>
+      <div class="btn-group">
+        <a href="projets.html" class="btn btn-primary">Découvrir mes projets</a>
+        <a href="cv.html" class="btn btn-secondary">Consulter mon CV</a>
+      </div>
+    </section>
 
-    <p>
-      Découvre la documentation sur
-      <a href="https://developer.mozilla.org/fr/docs/Learn_web_development/Core/Structuring_content/Basic_HTML_syntax">MDN Web Docs</a>.
-    </p>
+    <h2 class="section-title">Domaines de compétences</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Développement & Scripts</h3>
+        <p>Conception d'applications et automatisation sous Linux avec Python, C, JavaScript et Bash.</p>
+        <div class="tags">
+          <span class="tag mint">Python</span>
+          <span class="tag mint">Bash</span>
+          <span class="tag mint">C / JS</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Réseaux & Systèmes</h3>
+        <p>Configuration d'équipements Cisco IOS, adressage IPv4, services DNS et administration sous environnement Linux.</p>
+        <div class="tags">
+          <span class="tag lavender">Cisco IOS</span>
+          <span class="tag lavender">Linux Mint</span>
+          <span class="tag lavender">IPv4 / DNS</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Analyse & Organisation</h3>
+        <p>Approche méthodique de résolution de problèmes, modélisation de données et coaching d'équipe en environnement compétitif.</p>
+        <div class="tags">
+          <span class="tag peach">Algorithmique</span>
+          <span class="tag peach">Gestion d'équipe</span>
+          <span class="tag peach">Anglais (TOEIC 800)</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Projets à la une</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Bot de simulation de trading (Freqtrade & FreqAI)</h3>
+        <p>Déploiement et test local d'un environnement de simulation algorithmique utilisant Python et LightGBMRegressor sous Linux.</p>
+        <div class="tags">
+          <span class="tag">Python</span>
+          <span class="tag mint">Machine Learning</span>
+          <span class="tag lavender">Linux</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Patch de traduction FR — Z.A.T.O.</h3>
+        <p>Extraction, traduction et intégration de ressources textuelles afin de rendre un jeu vidéo indépendant accessible au public francophone.</p>
+        <div class="tags">
+          <span class="tag peach">Localisation</span>
+          <span class="tag">Scripting</span>
+          <span class="tag mint">EN → FR</span>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer>
-    <p>© 2026 - Mon site</p>
+    <p>© 2026 [Prénom Nom] — Hébergé sur GitHub Pages</p>
   </footer>
 </body>
 </html>
